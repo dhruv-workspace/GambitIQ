@@ -132,10 +132,27 @@ export function MoveTreeList({
   onSelectNode,
   onDeleteBranch,
 }: MoveTreeListProps) {
-  const activeRef = useRef<HTMLButtonElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const container = scrollContainerRef.current;
+    const el = activeRef.current;
+    if (!container || !el) return;
+
+    // Scroll ONLY the move list container, never the page/window (fixes mobile auto-scroll)
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    const relTop = eRect.top - cRect.top + container.scrollTop;
+    const relBottom = eRect.bottom - cRect.top + container.scrollTop;
+    const viewTop = container.scrollTop;
+    const viewBottom = viewTop + container.clientHeight;
+
+    if (relTop < viewTop) {
+      container.scrollTo({ top: Math.max(0, relTop - 8), behavior: 'smooth' });
+    } else if (relBottom > viewBottom) {
+      container.scrollTo({ top: relBottom - container.clientHeight + 8, behavior: 'smooth' });
+    }
   }, [activeNodeId]);
 
   // Build mainline rows with variations branching off either White's or Black's move (or root)
@@ -195,7 +212,7 @@ export function MoveTreeList({
         <span>Moves</span>
         <span>{pgnResult}</span>
       </div>
-      <div className="overflow-y-auto p-1.5">
+      <div ref={scrollContainerRef} className="overflow-y-auto p-1.5">
         {rootVariations.map((vid) => (
           <VariationBlock
             key={vid}
